@@ -442,6 +442,7 @@ p {
     right: auto;
     width: 3px;
     height: auto;
+    transform: none;
   }
 
   .timeline-item {
