@@ -9,6 +9,18 @@ description: A browser-based chat interface for compatible language-model APIs.
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nano Chat</title>
+  <!-- Import map for Transformers.js: its web bundle imports bare specifiers
+       (onnxruntime-web/webgpu, onnxruntime-common) which browsers cannot
+       resolve without one. Pinned to the onnxruntime-web version that
+       @huggingface/transformers@4.2.0 depends on. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "onnxruntime-common": "https://cdn.jsdelivr.net/npm/onnxruntime-common@1.24.0-dev.20251116-b39e144322/dist/esm/index.js",
+        "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0-dev.20260416-b7804b056c/dist/ort.webgpu.bundle.min.mjs"
+      }
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
@@ -552,6 +564,64 @@ description: A browser-based chat interface for compatible language-model APIs.
       color: #fff;
     }
 
+    .memory-stats { font-size: 12px; color: var(--mute); margin: 10px 0 4px; }
+    .memory-editor {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px; line-height: 1.5; min-height: 320px; resize: vertical;
+    }
+    /* Memory page: a full view inside .main, shown instead of the thread. */
+    #memoryPage { display: none; flex: 1; min-height: 0; overflow: auto; padding: 20px var(--gutter) 48px; }
+    .shell.memory-view #memoryPage { display: block; }
+    .shell.memory-view .main > #thread,
+    .shell.memory-view .main > .composer-wrap,
+    .shell.memory-view .main > .debug,
+    .shell.memory-view .main > .meter,
+    .shell.memory-view .split-workspace,
+    .shell.memory-view .split-rail { display: none !important; }
+    .memory-page-inner { width: min(var(--chat), 100%); margin: 0 auto; }
+    .memory-page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+    .memory-page-head h2 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+    .memory-page-head .ghost { color: var(--mute); }
+    .memory-page-head .ghost:hover { color: var(--ink); }
+    #memoryPage > .memory-page-inner > p { color: var(--mute); font-size: 13px; }
+    #memoryPage .toggle { margin: 14px 0 2px; font-size: 13px; }
+    #memoryPage .toggle.disabled { color: var(--mute); cursor: not-allowed; }
+    /* View toggle: Summary | Raw memory, as a segmented control. */
+    .mem-view-toggle { display: inline-flex; margin-top: 18px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: #f3f3f1; }
+    .mem-view-toggle button { border: 0; background: none; border-radius: 999px; padding: 5px 14px; font: 13px Inter, sans-serif; color: var(--mute); cursor: pointer; }
+    .mem-view-toggle button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+    .mem-empty { font-size: 13px; color: var(--mute); padding: 2px 2px 8px; }
+    .mem-summary { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 12px 14px; }
+    .mem-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mem-summary-head h3 { font-size: 14px; font-weight: 500; }
+    .mem-summary-head .ghost:disabled { color: var(--mute); cursor: not-allowed; }
+    .mem-summary > p { color: var(--ink); font-size: 13px; margin-top: 6px; }
+    .mem-summary-meta { color: var(--mute) !important; font-size: 12px !important; }
+    .mem-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+    /* Raw memory view: the whole MEMORY.md rendered as a document page —
+       headings, bullets, dates as plain text. No rows, boxes, or inputs
+       in the rendered view; editing lives behind the Edit button. */
+    .mem-raw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; }
+    .mem-raw-head .field-hint { margin: 0; }
+    .mem-raw { margin-top: 10px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+    .mem-raw h1 { font-size: 18px; font-weight: 500; margin: 2px 0 8px; }
+    .mem-raw h2 { font-size: 15px; font-weight: 500; margin: 18px 0 6px; }
+    .mem-raw h3 { font-size: 13px; font-weight: 500; color: var(--mute); margin: 12px 0 4px; }
+    .mem-raw ul { list-style: disc; padding-left: 20px; }
+    .mem-raw li { padding: 2px 0; }
+    .mem-raw p { margin: 6px 0; }
+    .mem-raw code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; background: #f3f3f1; border-radius: 4px; padding: 1px 5px; }
+    .mem-raw-editor-wrap { margin-top: 10px; }
+    .mem-raw-editor-wrap .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .side-nav { padding: 2px 8px 10px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      border-radius: 8px; padding: 8px 10px; color: #cfcfcf; font-size: 13px; text-align: left;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--sidebar-active); color: #fff; }
+    .nav-item .nav-count { margin-left: auto; font-size: 11px; color: var(--sidebar-mute); }
+    .nav-item.active .nav-count { color: #fff; }
+
     @media (max-width: 840px) {
       .shell { grid-template-columns: minmax(0, 1fr); }
       .sidebar {
@@ -581,6 +651,9 @@ description: A browser-based chat interface for compatible language-model APIs.
       <div class="chat-list">
         <h4>Chats</h4>
         <div id="chatList"></div>
+      </div>
+      <div class="side-nav">
+        <button type="button" class="nav-item" id="memoryNavBtn"><i data-lucide="brain" width="15" height="15"></i> Memory <span class="nav-count" id="memoryNavCount"></span></button>
       </div>
       <div class="side-foot">
         <button type="button" class="danger" id="deleteAllBtn">Delete all chats</button>
@@ -617,6 +690,7 @@ description: A browser-based chat interface for compatible language-model APIs.
               <button type="button" class="danger-item" id="deleteChatBtn">Delete chat</button>
             </div>
           </details>
+          <button type="button" class="icon light" id="memoryBtn" aria-label="Memory" title="Memory"><i data-lucide="brain" width="16" height="16"></i></button>
           <button type="button" class="icon light" id="settingsBtn" aria-label="Settings"><i data-lucide="settings" width="16" height="16"></i></button>
         </div>
       </header>
@@ -681,6 +755,55 @@ description: A browser-based chat interface for compatible language-model APIs.
       </div>
 
       <main class="thread" id="thread" aria-live="polite"></main>
+
+      <main id="memoryPage" aria-label="Memory">
+        <div class="memory-page-inner">
+          <div class="memory-page-head">
+            <button type="button" class="ghost" id="memoryBackBtn">← Back to chat</button>
+            <h2>Memory</h2>
+          </div>
+          <p id="memoryIntro">Long-term memory lives in this browser as <code>MEMORY.md</code>. The assistant reads it every turn and can add to it when you ask it to remember something. Nothing leaves this device, and deleting chats never deletes it.</p>
+          <div class="memory-stats" id="memoryStats"></div>
+          <label class="toggle" id="memoryToggleLabel"><input type="checkbox" id="memoryEnabledToggle" /> Use memory in chat — include MEMORY.md in the assistant’s context</label>
+          <p class="field-hint" id="memoryToggleNote" hidden></p>
+          <div class="mem-view-toggle" role="tablist" aria-label="Memory view">
+            <button type="button" id="memoryViewSummaryBtn" role="tab" aria-selected="true">Summary</button>
+            <button type="button" id="memoryViewRawBtn" role="tab" aria-selected="false">Raw memory</button>
+          </div>
+          <div id="memorySummaryView">
+            <section class="mem-summary" id="memorySummary" aria-label="Memory summary">
+              <div class="mem-summary-head">
+                <h3>Memory summary</h3>
+                <button type="button" class="ghost" id="memorySummaryRefresh">Refresh summary</button>
+              </div>
+              <p id="memorySummaryText"></p>
+              <p class="mem-summary-meta" id="memorySummaryMeta"></p>
+            </section>
+          </div>
+          <div id="memoryRawView" hidden>
+            <div class="mem-raw-head">
+              <p class="field-hint">Everything in MEMORY.md, rendered as a document.</p>
+              <button type="button" class="ghost" id="memoryRawEditBtn">Edit</button>
+            </div>
+            <div id="memoryRawRendered" class="mem-raw"></div>
+            <div id="memoryRawEditorWrap" class="mem-raw-editor-wrap" hidden>
+              <textarea id="memoryRawEditor" class="field memory-editor" spellcheck="false" aria-label="Edit MEMORY.md as markdown"></textarea>
+              <p class="field-hint">Saved as markdown with sections Profile, Facts, Preferences, People, Projects, and a dated Log. Facts are stamped with the date they were saved. Saving cleans up formatting: duplicate bullets are removed and dated log entries are kept newest-first.</p>
+              <div class="actions">
+                <button type="button" class="primary" id="memoryRawSaveBtn">Save memory</button>
+                <button type="button" class="ghost" id="memoryRawCancelBtn">Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div class="mem-actions">
+            <button type="button" class="ghost" id="memoryExportBtn">Export .md</button>
+            <button type="button" class="ghost" id="memoryImportBtn">Import</button>
+            <input type="file" id="memoryImportFile" accept=".md,text/markdown,text/plain" hidden />
+            <button type="button" class="ghost" id="memoryCopyBtn">Copy</button>
+            <button type="button" class="ghost" id="memoryClearBtn">Clear</button>
+          </div>
+        </div>
+      </main>
 
       <div class="debug" id="debugPanel">
         <div class="debug-head">
@@ -899,6 +1022,11 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       image: null, multimodal: true, availability: "unknown", params: null,
       downloadConsent: false, pendingSend: null, query: "", naming: new Set(),
       debug: false, system: DEFAULT_SYSTEM, lastTurn: null, lastOverflow: null,
+      memory: "", memoryEnabled: true, memoryChanged: false, memorySaveFailed: false,
+      memoryView: "summary", // Memory page view: "summary" | "raw"
+      memoryRawEditing: false, // Raw view: rendered document vs markdown editor
+      summaryGenerating: false, summaryError: "",
+      view: "chat", // "chat" | "memory" — the Memory page replaces the old modal
       toolsInChat: true, sidecarUrl: DEFAULT_SIDECAR_URL,
       sidecar: { available: false, tools: [], error: null, health: null },
       disabledTools: [],
@@ -940,6 +1068,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         temperature: $("temperature").value,
         topK: $("topK").value,
         debug: state.debug,
+        memoryEnabled: state.memoryEnabled,
         toolsInChat: state.toolsInChat,
         sidecarUrl: state.sidecarUrl,
         disabledTools: state.disabledTools,
@@ -957,6 +1086,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       }));
     }
     function load() {
+      loadMemory();
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
         const old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
@@ -967,6 +1097,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           if (raw.temperature) { $("temperature").value = raw.temperature; savedSampling.temperature = raw.temperature; }
           if (raw.topK) { $("topK").value = raw.topK; savedSampling.topK = raw.topK; }
           state.debug = Boolean(raw.debug);
+          if (typeof raw.memoryEnabled === "boolean") state.memoryEnabled = raw.memoryEnabled;
           if (typeof raw.toolsInChat === "boolean") state.toolsInChat = raw.toolsInChat;
           if (typeof raw.sidecarUrl === "string" && raw.sidecarUrl.trim()) state.sidecarUrl = raw.sidecarUrl.trim();
           if (Array.isArray(raw.disabledTools)) state.disabledTools = raw.disabledTools.filter((k) => typeof k === "string");
@@ -1001,6 +1132,576 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       const chat = blankChat();
       state.chats = [chat]; state.activeId = chat.id;
     }
+    // __MEMORY_BEGIN__
+    // Long-term memory (MEMORY.md), stored in this browser only.
+    // The functions between __MEMORY_BEGIN__ / __MEMORY_END__ are pure
+    // string functions — no DOM, no state — so they can be unit-tested
+    // from the shipped file. The DOM/state glue lives below them.
+    const MEMORY_KEY = "nano-chat-memory-v1";
+    const MEMORY_SUMMARY_KEY = "nano-chat-memory-summary-v1";
+    const MEMORY_CONTEXT_CHARS = 4000;
+    const MEMORY_SECTIONS = ["Profile", "Facts", "Preferences", "People", "Projects", "Log"];
+    const MEMORY_SECTION_ALIASES = {
+      profile: "Profile", about: "Profile", identity: "Profile", bio: "Profile",
+      fact: "Facts", facts: "Facts",
+      preference: "Preferences", preferences: "Preferences", prefs: "Preferences",
+      person: "People", people: "People",
+      project: "Projects", projects: "Projects",
+      log: "Log", journal: "Log", diary: "Log", notes: "Log",
+    };
+    // System prompt for the on-demand written summary. The summary is
+    // display-only: it is never injected into the model context and never
+    // stored in MEMORY.md.
+    const MEMORY_SUMMARY_SYSTEM = "You write memory summaries. Given the user's saved memory below, write a short 2–4 sentence summary of what you know about this person: who they are, what matters to them, and what stands out. Use only facts that appear in the memory. Do not invent anything. If the memory is empty, say there is nothing saved yet.";
+    function todayLocalDate(when = new Date()) {
+      const y = when.getFullYear();
+      const m = String(when.getMonth() + 1).padStart(2, "0");
+      const d = String(when.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+    function resolveMemorySection(name) {
+      const key = String(name || "").trim().toLowerCase();
+      if (MEMORY_SECTION_ALIASES[key]) return MEMORY_SECTION_ALIASES[key];
+      // Models sometimes send phrases ("About Me", "Daily Log") — try the
+      // first word before falling back to Facts.
+      const first = key.split(/\s+/)[0];
+      return MEMORY_SECTION_ALIASES[first] || "Facts";
+    }
+    // The explainer comment stored at the top of MEMORY.md. It lives in
+    // storage only: editors strip it out, and saves put it back, so the
+    // user never has to read or protect raw markup while editing.
+    const MEMORY_COMMENT = "<!-- Long-term memory for Nano Chat. It lives in this browser only. The assistant reads it every turn and can add to it when you ask it to remember something. Edit it on the Memory page any time. -->";
+    function seedMemoryText() {
+      // The seed is empty sections only. It used to contain fake example
+      // facts ("Example: timezone is America/Los_Angeles", a colleague
+      // called Ada) that the assistant could recall as if they were the
+      // user's own — a product must never invent the user's memories.
+      return [
+        "# MEMORY.md",
+        MEMORY_COMMENT,
+        "",
+        "## Profile",
+        "",
+        "## Facts",
+        "",
+        "## Preferences",
+        "",
+        "## People",
+        "",
+        "## Projects",
+        "",
+        "## Log",
+        "",
+      ].join("\n");
+    }
+    // Non-Log entries carry their save date inline, e.g.
+    // "- likes oat milk (2026-12-02)". Log entries are dated by their
+    // "### YYYY-MM-DD" group heading instead, so they are not double-dated.
+    const MEMORY_DATE_SUFFIX_RE = / \(\d{4}-\d{2}-\d{2}\)$/;
+    function stripMemoryDate(text) {
+      return String(text || "").replace(MEMORY_DATE_SUFFIX_RE, "");
+    }
+    function memoryEntryText(line) {
+      return stripMemoryDate(String(line || "").replace(/^[-*]\s+/, "").trim());
+    }
+    function memoryEntryDate(line) {
+      const m = String(line || "").match(/\((\d{4}-\d{2}-\d{2})\)\s*$/);
+      return m ? m[1] : null;
+    }
+    // The storage comment is invisible metadata: strip it for anything
+    // the user reads or edits, and put it back on save.
+    function stripMemoryComment(text) {
+      return String(text || "").replace(/<!--[\s\S]*?-->/g, "");
+    }
+    function ensureMemoryComment(text) {
+      const parsed = parseMemory(text);
+      if (parsed.prelude.some((l) => l.trim().startsWith("<!--"))) return String(text ?? "");
+      const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+      const titleIdx = lines.findIndex((l) => l.startsWith("# "));
+      if (titleIdx < 0) return [MEMORY_COMMENT, ...lines].join("\n");
+      lines.splice(titleIdx + 1, 0, MEMORY_COMMENT);
+      return lines.join("\n");
+    }
+    // Every fact in the file carries the date it was saved. Stamp bullets
+    // that have none (hand-edited in the dialog, or imported from an older
+    // file) with today, so the dated-facts format holds no matter how the
+    // entry got in. Log bullets are excluded: their date is the ### heading.
+    function stampMemoryDates(lines) {
+      const today = todayLocalDate();
+      return lines.map((l) => (/^[-*]\s+\S/.test(l) && !MEMORY_DATE_SUFFIX_RE.test(l) ? `${l} (${today})` : l));
+    }
+    function parseMemory(raw) {
+      const lines = String(raw ?? "").replace(/\r\n?/g, "\n").split("\n")
+        .map((l) => l.replace(/[ \t]+$/g, ""));
+      const prelude = [];
+      const sections = [];
+      let current = null;
+      for (const line of lines) {
+        const h = line.match(/^##\s+(.+?)\s*$/);
+        if (h) {
+          const name = h[1].trim();
+          const known = MEMORY_SECTIONS.find((s) => s.toLowerCase() === name.toLowerCase());
+          const key = known || `unknown:${name.toLowerCase()}`;
+          let existing = sections.find((s) => s.key === key);
+          if (!existing) {
+            existing = { key, name: known || name, heading: `## ${known || name}`, body: [] };
+            sections.push(existing);
+          }
+          current = existing;
+          continue;
+        }
+        if (current) current.body.push(line);
+        else prelude.push(line);
+      }
+      return { prelude, sections };
+    }
+    function normalizeLogBody(lines) {
+      const groups = [];
+      let cur = null;
+      const startGroup = (head, date) => {
+        cur = { head, date, lines: [] };
+        groups.push(cur);
+        return cur;
+      };
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const m = line.match(/^###\s+(.+?)\s*$/);
+        if (m) {
+          const head = m[1].trim();
+          const isDate = /^\d{4}-\d{2}-\d{2}$/.test(head);
+          cur = (isDate && groups.find((g) => g.date === head))
+            || startGroup(head, isDate ? head : null);
+          continue;
+        }
+        if (!cur) cur = startGroup(todayLocalDate(), todayLocalDate());
+        if (!cur.lines.includes(line)) cur.lines.push(line);
+      }
+      const dated = groups
+        .filter((g) => g.date && g.lines.length)
+        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const other = groups.filter((g) => !g.date && g.lines.length);
+      const out = [];
+      for (const g of [...dated, ...other]) out.push(`### ${g.head}`, ...g.lines);
+      return out;
+    }
+    function normalizeSectionBody(name, body) {
+      const out = [];
+      const seen = new Set();
+      for (const line of body) {
+        if (!line.trim()) continue;
+        // Dedupe by entry text ignoring the save-date annotation, so the
+        // same fact saved on two days collapses to one bullet.
+        const key = name === "Log" || !/^[-*]\s/.test(line) ? line : memoryEntryText(line);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(line);
+      }
+      if (name === "Log") return normalizeLogBody(out);
+      return out;
+    }
+    function normalizeParsed(parsed) {
+      const sections = [...parsed.sections];
+      for (const name of MEMORY_SECTIONS) {
+        if (!sections.some((s) => s.name === name)) {
+          sections.push({ key: name, name, heading: `## ${name}`, body: [] });
+        }
+      }
+      const ordered = [
+        ...MEMORY_SECTIONS.map((n) => sections.find((s) => s.name === n)),
+        ...sections.filter((s) => !MEMORY_SECTIONS.includes(s.name)),
+      ];
+      for (const s of ordered) {
+        s.body = normalizeSectionBody(s.name, s.body);
+        if (s.name !== "Log") s.body = stampMemoryDates(s.body);
+      }
+      // Identical intro lines (e.g. pasted duplicates before the first section)
+      // collapse to one, like bullets do inside sections.
+      const seenPrelude = new Set();
+      const prelude = parsed.prelude.filter((l) => {
+        if (!l.trim() || seenPrelude.has(l)) return false;
+        seenPrelude.add(l);
+        return true;
+      });
+      return { prelude, sections: ordered };
+    }
+    function renderParsedMemory(parsed) {
+      const title = parsed.prelude.find((l) => l.startsWith("# ")) || "# MEMORY.md";
+      const comment = parsed.prelude.find((l) => l.trim().startsWith("<!--"));
+      const intro = parsed.prelude.filter((l) => l.trim() && l !== title && l !== comment && !l.startsWith("# "));
+      const head = [title, ...(comment ? [comment] : []), ...intro].join("\n");
+      const blocks = [head];
+      for (const s of parsed.sections) blocks.push([s.heading, ...s.body].join("\n"));
+      return `${blocks.join("\n\n")}\n`;
+    }
+    function normalizeMemory(raw) {
+      return renderParsedMemory(normalizeParsed(parseMemory(raw)));
+    }
+    function memoryStats(md) {
+      const text = String(md || "");
+      const lines = text.split("\n");
+      const bullets = lines.filter((l) => /^[-*]\s+\S/.test(l)).length;
+      const { sections } = parseMemory(text);
+      const present = MEMORY_SECTIONS.filter((n) => sections.some((s) => s.name === n));
+      const dates = [];
+      for (const l of lines) {
+        const m = l.match(/^###\s+(\d{4}-\d{2}-\d{2})\s*$/);
+        if (m) dates.push(m[1]);
+      }
+      dates.sort();
+      // Chars count visible content only: the storage comment is invisible
+      // metadata and must not inflate the number shown to the user.
+      const visibleChars = stripMemoryComment(text).trim().length;
+      return { chars: visibleChars, bullets, sections: present, latestDate: dates.length ? dates[dates.length - 1] : null };
+    }
+    function appendMemoryEntry(md, opts = {}) {
+      const entry = String(opts.entry || "").replace(/\s+/g, " ").trim().replace(/^[-*]\s+/, "");
+      const section = resolveMemorySection(opts.section);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || "")) ? opts.date : todayLocalDate();
+      const base = normalizeMemory(md);
+      if (!entry) return { md: base, added: false, section, entry: "", date, reason: "empty entry" };
+      if (entry.length > 500) return { md: base, added: false, section, entry, date, reason: "entry too long (max 500 chars)" };
+      const parsed = parseMemory(base);
+      let target = parsed.sections.find((s) => s.name === section);
+      if (!target) {
+        target = { key: section, name: section, heading: `## ${section}`, body: [] };
+        parsed.sections.push(target);
+      }
+      const bullet = section === "Log" ? `- ${entry}` : `- ${entry} (${date})`;
+      if (section === "Log") {
+        const body = [...target.body];
+        const headIdx = body.findIndex((l) => l === `### ${date}`);
+        if (headIdx >= 0) {
+          const rest = body.slice(headIdx + 1);
+          const nextHead = rest.findIndex((l) => l.startsWith("### "));
+          const groupEnd = nextHead >= 0 ? headIdx + 1 + nextHead : body.length;
+          if (body.slice(headIdx + 1, groupEnd).includes(bullet)) {
+            return { md: base, added: false, section, entry, date, reason: "already saved", existing: bullet };
+          }
+          body.splice(groupEnd, 0, bullet);
+        } else {
+          if (body.includes(bullet)) return { md: base, added: false, section, entry, date, reason: "already saved", existing: bullet };
+          body.unshift(`### ${date}`, bullet);
+        }
+        target.body = body;
+      } else {
+        // Dedupe compares entry text ignoring the date annotation, so
+        // re-saving the same fact on a later day reports "already saved"
+        // instead of adding a second dated bullet.
+        const existing = target.body.find((l) => /^[-*]\s/.test(l) && memoryEntryText(l) === entry);
+        if (existing) {
+          return { md: base, added: false, section, entry, date, reason: "already saved", existing: existing.trim() };
+        }
+        target.body = [...target.body, bullet];
+      }
+      return { md: normalizeMemory(renderParsedMemory(parsed)), added: true, section, entry, date, bullet };
+    }
+    // Edit one entry's text in place. Non-Log bullets keep their original
+    // save date (editing is not re-saving); Log bullets stay in their date
+    // group. Returns { md, changed, reason? } like appendMemoryEntry.
+    function replaceMemoryEntry(md, opts = {}) {
+      const section = resolveMemorySection(opts.section);
+      const oldText = String(opts.oldText || "").replace(/\s+/g, " ").trim();
+      const newText = String(opts.newText || "").replace(/\s+/g, " ").trim().replace(/^[-*]\s+/, "");
+      const base = normalizeMemory(md);
+      if (!oldText) return { md: base, changed: false, section, reason: "empty entry" };
+      if (!newText) return { md: base, changed: false, section, reason: "empty replacement" };
+      if (newText.length > 500) return { md: base, changed: false, section, reason: "entry too long (max 500 chars)" };
+      if (newText === oldText) return { md: base, changed: false, section, reason: "unchanged" };
+      const parsed = parseMemory(base);
+      const target = parsed.sections.find((s) => s.name === section);
+      if (!target) return { md: base, changed: false, section, reason: "not found" };
+      const isBullet = (l) => /^[-*]\s/.test(l) && memoryEntryText(l) === oldText;
+      let idx = -1;
+      if (section === "Log") {
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || "")) ? opts.date : null;
+        if (date) {
+          const headIdx = target.body.findIndex((l) => l === `### ${date}`);
+          if (headIdx >= 0) {
+            const rest = target.body.slice(headIdx + 1);
+            const nextHead = rest.findIndex((l) => l.startsWith("### "));
+            const groupEnd = nextHead >= 0 ? headIdx + 1 + nextHead : target.body.length;
+            const rel = target.body.slice(headIdx + 1, groupEnd).findIndex(isBullet);
+            if (rel >= 0) idx = headIdx + 1 + rel;
+          }
+        } else {
+          idx = target.body.findIndex(isBullet);
+        }
+        if (idx < 0) return { md: base, changed: false, section, reason: "not found" };
+        target.body[idx] = `- ${newText}`;
+      } else {
+        idx = target.body.findIndex(isBullet);
+        if (idx < 0) return { md: base, changed: false, section, reason: "not found" };
+        const oldDate = memoryEntryDate(target.body[idx]);
+        target.body[idx] = `- ${newText} (${oldDate || todayLocalDate()})`;
+      }
+      return { md: normalizeMemory(renderParsedMemory(parsed)), changed: true, section, oldText, newText };
+    }
+    // Delete one entry. Log deletes are scoped to the entry's date group,
+    // so the same words logged on two days are not both removed.
+    function removeMemoryEntry(md, opts = {}) {
+      const section = resolveMemorySection(opts.section);
+      const text = String(opts.text || "").replace(/\s+/g, " ").trim();
+      const base = normalizeMemory(md);
+      if (!text) return { md: base, changed: false, section, reason: "empty entry" };
+      const parsed = parseMemory(base);
+      const target = parsed.sections.find((s) => s.name === section);
+      if (!target) return { md: base, changed: false, section, reason: "not found" };
+      const isBullet = (l) => /^[-*]\s/.test(l) && memoryEntryText(l) === text;
+      let idx = -1;
+      if (section === "Log") {
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.date || "")) ? opts.date : null;
+        if (date) {
+          const headIdx = target.body.findIndex((l) => l === `### ${date}`);
+          if (headIdx >= 0) {
+            const rest = target.body.slice(headIdx + 1);
+            const nextHead = rest.findIndex((l) => l.startsWith("### "));
+            const groupEnd = nextHead >= 0 ? headIdx + 1 + nextHead : target.body.length;
+            const rel = target.body.slice(headIdx + 1, groupEnd).findIndex(isBullet);
+            if (rel >= 0) idx = headIdx + 1 + rel;
+          }
+        } else {
+          idx = target.body.findIndex(isBullet);
+        }
+      } else {
+        idx = target.body.findIndex(isBullet);
+      }
+      if (idx < 0) return { md: base, changed: false, section, reason: "not found" };
+      target.body.splice(idx, 1);
+      return { md: normalizeMemory(renderParsedMemory(parsed)), changed: true, section, text };
+    }
+    function readMemorySection(md, query) {
+      const text = normalizeMemory(md);
+      const q = String(query || "").trim();
+      if (!q) return text;
+      const alias = MEMORY_SECTION_ALIASES[q.toLowerCase()];
+      if (alias) {
+        const { sections } = parseMemory(text);
+        const s = sections.find((x) => x.name === alias);
+        const body = s ? normalizeSectionBody(alias, s.body) : [];
+        return body.length ? `## ${alias}\n${body.join("\n")}` : `## ${alias}\n(no entries yet)`;
+      }
+      const needle = q.toLowerCase();
+      const { sections } = parseMemory(text);
+      const hits = [];
+      for (const s of sections) {
+        const lines = normalizeSectionBody(s.name, s.body).filter((l) => l.toLowerCase().includes(needle));
+        if (lines.length) hits.push(`## ${s.name}\n${lines.join("\n")}`);
+      }
+      if (!hits.length) return `No matches for "${q}" in MEMORY.md. Sections: ${MEMORY_SECTIONS.join(", ")}.`;
+      return hits.join("\n\n");
+    }
+    function truncateMemoryForContext(md, limit = MEMORY_CONTEXT_CHARS) {
+      const text = normalizeMemory(md);
+      if (text.length <= limit) return text;
+      const { prelude, sections } = parseMemory(text);
+      const title = prelude.find((l) => l.startsWith("# ")) || "# MEMORY.md";
+      let out = title;
+      for (const name of MEMORY_SECTIONS) {
+        const s = sections.find((x) => x.name === name);
+        if (!s) continue;
+        const block = [s.heading, ...normalizeSectionBody(name, s.body)].join("\n");
+        if (out.length + 2 + block.length <= limit) { out += `\n\n${block}`; continue; }
+        const room = limit - out.length - 2;
+        if (room > 120) {
+          out += `\n\n${block.slice(0, room).replace(/\n[^\n]*$/, "")}\n…(older entries omitted — full MEMORY.md is still saved in the browser)`;
+        }
+        break;
+      }
+      return out;
+    }
+    // Short stable hash of the catalog, so the page can tell whether a
+    // cached written summary still matches the current memory.
+    function memorySummaryHash(md) {
+      const text = String(md || "");
+      let h = 5381;
+      for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+      return h.toString(16);
+    }
+    // Deterministic summary of the catalog, shown when no written summary
+    // exists yet (or the on-device model cannot generate one). Pure, so it
+    // updates live as the catalog changes and is unit-testable.
+    function fallbackMemorySummary(md) {
+      const { sections } = parseMemory(normalizeMemory(md));
+      let total = 0;
+      const parts = [];
+      const recent = [];
+      for (const name of MEMORY_SECTIONS) {
+        const s = sections.find((x) => x.name === name);
+        const body = s ? normalizeSectionBody(name, s.body) : [];
+        const bullets = body.filter((l) => /^[-*]\s/.test(l));
+        if (bullets.length) parts.push(`${name} ${bullets.length}`);
+        total += bullets.length;
+        if (name === "Log") {
+          let cur = null;
+          for (const line of body) {
+            const m = line.match(/^###\s+(.+?)\s*$/);
+            if (m) { cur = m[1].trim(); continue; }
+            if (/^[-*]\s/.test(line)) recent.push({ text: memoryEntryText(line), date: cur });
+          }
+        } else {
+          for (const b of bullets) recent.push({ text: memoryEntryText(b), date: memoryEntryDate(b) });
+        }
+      }
+      if (total === 0) return "No entries saved yet.";
+      const dated = recent.filter((e) => e.date).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const latest = dated.length ? dated.slice(0, 3) : recent.slice(-3).reverse();
+      const most = latest.map((e) => e.text + (e.date ? ` (${e.date})` : "")).join("; ");
+      return `${total} saved ${total === 1 ? "entry" : "entries"} (${parts.join(" · ")}). Most recent: ${most}.`;
+    }
+    // Pure dispatch for the memory tools: returns the new file text (if changed)
+    // without touching storage, so runLocalTool stays a thin wrapper.
+    function runMemoryTool(plan, md) {
+      const tool = String(plan?.tool || "");
+      if (tool === "memory_read") {
+        return {
+          name: tool, args: { query: String(plan.query || "") },
+          text: readMemorySection(md, plan.query || ""), md, changed: false,
+        };
+      }
+      if (tool === "memory_append") {
+        const entry = String(plan.entry || plan.query || "").trim();
+        if (!entry) {
+          return { name: tool, args: {}, text: "Nothing to save: no entry was provided.", md, changed: false };
+        }
+        const res = appendMemoryEntry(md, { section: plan.section, entry });
+        if (!res.added) {
+          return {
+            name: tool, args: { section: res.section, entry: res.entry },
+            text: res.reason === "already saved"
+              ? `Already in MEMORY.md under ## ${res.section}:\n${res.existing || `- ${res.entry}`}`
+              : `Could not save to MEMORY.md: ${res.reason}.`,
+            md, changed: false,
+          };
+        }
+        return {
+          name: tool, args: { section: res.section, entry: res.entry },
+          text: `Saved to MEMORY.md under ## ${res.section}${res.section === "Log" ? ` (${res.date})` : ""}:\n${res.bullet}`,
+          md: res.md, changed: true,
+        };
+      }
+      return null;
+    }
+    // Render MEMORY.md as safe HTML for the raw-memory view. Pure and
+    // unit-testable: the file is escaped first, so raw HTML in memory (or
+    // in a pasted import) can never be injected — it shows as text.
+    // Supports the constructs the file actually uses: #/##/### headings,
+    // -/* bullets, **bold**, *italic*, `code`, and plain paragraphs. The
+    // storage comment is stripped here too, so it never shows.
+    function renderMemoryMarkdown(md) {
+      const esc = (s) => String(s).replace(/[&<>\"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      const inline = (s) => {
+        // Code spans first, so * and ** inside backticks stay literal.
+        return String(s).split(/(`[^`]*`)/g).map((part) => {
+          if (part.length > 1 && part.startsWith("`") && part.endsWith("`")) {
+            return `<code>${esc(part.slice(1, -1))}</code>`;
+          }
+          let out = esc(part);
+          out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+          out = out.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+          return out;
+        }).join("");
+      };
+      const lines = String(md || "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r\n?/g, "\n").split("\n");
+      const out = [];
+      let list = null;
+      let para = [];
+      const flushList = () => { if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; } };
+      const flushPara = () => { if (para.length) { out.push(`<p>${para.map(inline).join("<br>")}</p>`); para = []; } };
+      for (const raw of lines) {
+        const line = raw.replace(/[ \t]+$/g, "");
+        if (!line.trim()) { flushList(); flushPara(); continue; }
+        const heading = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+        if (heading) {
+          flushList(); flushPara();
+          out.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);
+          continue;
+        }
+        const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+        if (bullet) {
+          flushPara();
+          if (!list) list = [];
+          list.push(`<li>${inline(bullet[1])}</li>`);
+          continue;
+        }
+        flushList();
+        para.push(line.trim());
+      }
+      flushList(); flushPara();
+      return out.join("\n");
+    }
+    // __MEMORY_END__
+    // Memory storage + session glue (separate key so deleting chats never wipes it).
+    function loadMemory() {
+      try {
+        const stored = localStorage.getItem(MEMORY_KEY);
+        if (stored == null) {
+          state.memory = seedMemoryText();
+          if (!persistMemory(state.memory)) showMemorySaveFailure();
+        } else {
+          state.memory = normalizeMemory(stored);
+        }
+      } catch { state.memory = seedMemoryText(); }
+    }
+    // The single localStorage write for memory. Returns false (never throws)
+    // when the browser refuses the write — e.g. storage full or blocked.
+    function persistMemory(text) {
+      try {
+        localStorage.setItem(MEMORY_KEY, text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    // Never silently drop a save: keep the in-memory copy, warn loudly,
+    // and offer an immediate export so the user can keep their memory.
+    function showMemorySaveFailure() {
+      state.memorySaveFailed = true;
+      showBanner(`Memory could not be saved in this browser (storage is full or blocked). <b>Your memory is kept in this tab only and will be lost if you close it.</b> <button type="button" class="ghost" id="memorySaveFailExport">Export MEMORY.md now</button>`);
+      const btn = $("memorySaveFailExport");
+      if (btn) btn.addEventListener("click", () => downloadMemory());
+    }
+    function saveMemory(text) {
+      // The storage comment is re-added here, so editors can strip it
+      // freely and it still survives every save.
+      const next = ensureMemoryComment(normalizeMemory(text));
+      state.memory = next;
+      const ok = persistMemory(next);
+      if (ok) {
+        // A save that failed earlier is now persisted: clear the warning.
+        if (state.memorySaveFailed) {
+          state.memorySaveFailed = false;
+          if ($("banner").querySelector("#memorySaveFailExport")) showBanner("");
+        }
+      } else {
+        showMemorySaveFailure();
+      }
+      refreshDebug();
+      syncMemoryButton();
+      renderMemoryPageIfVisible();
+      return next;
+    }
+    // Memory is on-device only: it is injected into the assistant's context
+    // for the Nano and Transformers.js providers, and never for a remote
+    // (OpenAI-compatible) provider — the model there runs on someone else's
+    // servers, so sending it MEMORY.md would break the "lives in this
+    // browser only" promise. `kind` is the provider the text is for;
+    // it defaults to the active provider.
+    function memorySystemBlock(kind = state.provider.kind) {
+      if (!state.memoryEnabled || kind === "openai") return "";
+      const body = truncateMemoryForContext(state.memory, MEMORY_CONTEXT_CHARS);
+      if (!body.trim()) return "";
+      return [
+        "",
+        "## Long-term memory (MEMORY.md)",
+        "Use this when it is relevant. Only state facts that appear here; if something is not in MEMORY.md, say you do not have it saved.",
+        "",
+        body,
+      ].join("\n");
+    }
+    function memoryHistoryText(kind = state.provider.kind) {
+      if (!state.memoryEnabled || kind === "openai") return "";
+      return truncateMemoryForContext(state.memory, MEMORY_CONTEXT_CHARS);
+    }
     function setStatus(kind, text) {
       $("statusText").textContent = text;
       $("statusDot").className = "dot " + (kind || "");
@@ -1027,6 +1728,34 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           additionalProperties: false,
         },
         local: true,
+      },
+      {
+        name: "memory_read",
+        description: "Reads the user's long-term memory file (MEMORY.md) stored in this browser. Use when the user asks what you remember about them, or to recall a saved fact, preference, or note. Optional query: a topic or a section name (Profile, Facts, Preferences, People, Projects, Log). Omit the query to return the whole file.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "Topic or section to read. Omit for the whole file." },
+          },
+          additionalProperties: false,
+        },
+        local: true,
+        memory: true,
+      },
+      {
+        name: "memory_append",
+        description: "Saves one fact to the user's long-term memory file (MEMORY.md) in this browser. Use only when the user explicitly asks you to remember, save, or note something. entry: the fact as one short sentence. section: Profile, Facts, Preferences, People, Projects, or Log (dated journal). Profile is for stable identity facts — who the user is, their name, timezone, household, how to address them. Use it when the user says who they are.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            entry: { type: "string", description: "The fact to remember, as one short sentence." },
+            section: { type: "string", description: "Profile, Facts, Preferences, People, Projects, or Log. Default Facts." },
+          },
+          required: ["entry"],
+          additionalProperties: false,
+        },
+        local: true,
+        memory: true,
       },
     ];
     function isValidTimeZone(tz) {
@@ -1102,6 +1831,15 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           text: JSON.stringify(info, null, 2),
           genui: { type: "clock", timezone: info.timezone, place: info.place, theme: "classic" },
         };
+      }
+      if (plan.tool === "memory_read" || plan.tool === "memory_append") {
+        const result = runMemoryTool(plan, state.memory);
+        if (!result) return null;
+        if (result.changed) {
+          saveMemory(result.md);
+          state.memoryChanged = true;
+        }
+        return { name: result.name, args: result.args, text: result.text };
       }
       return null;
     }
@@ -1363,6 +2101,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           topK: Number($("topK").value),
         },
         systemPromptChars: (state.system || "").length,
+        memory: { enabled: state.memoryEnabled, ...memoryStats(state.memory) },
         session: state.session ? {
           contextUsage: used,
           contextWindow: total,
@@ -1397,6 +2136,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       if (!dl) return;
       const data = collectDebug();
       const { used, total } = sessionUsage();
+      const memStats = memoryStats(state.memory);
       const rows = [
         ["Availability", data.availability],
         ["Origin", data.origin],
@@ -1409,6 +2149,9 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         ["Model params", data.params ? JSON.stringify(data.params) : "unavailable"],
         ["Last turn", lastTurnLabel(data.lastTurn)],
         ["Overflow", data.lastOverflow ? `${data.lastOverflow.at}${data.lastOverflow.requested != null ? ` · requested ${fmtNum(data.lastOverflow.requested)}` : ""}` : "none"],
+        ["Memory", state.memoryEnabled
+          ? `${memStats.bullets} entries · ${memStats.chars} chars${memStats.latestDate ? ` · latest ${memStats.latestDate}` : ""}${state.memorySaveFailed ? " · SAVE FAILED — export MEMORY.md" : ""}`
+          : "off"],
         ["MCP tools", state.toolsInChat
           ? (state.sidecar.available
             ? `on · ${activeToolDefs().map((d) => d.name).join(", ") || "none enabled"}`
@@ -1480,9 +2223,9 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         reader.readAsDataURL(file);
       });
     }
-    function toOpenAIMessages(promptInput, history) {
+    function toOpenAIMessages(promptInput, history, kind = "openai") {
       const msgs = [];
-      const system = buildSystemPrompt();
+      const system = buildSystemPrompt(kind);
       if (system) msgs.push({ role: "system", content: system });
       for (const m of history || []) {
         if ((m.role === "user" || m.role === "assistant") && m.content && !m.streaming) {
@@ -1568,7 +2311,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           ).slice(0, -1);
           const body = {
             model,
-            messages: toOpenAIMessages(promptInput, priorMsgs),
+            messages: toOpenAIMessages(promptInput, priorMsgs, "openai"),
             stream: true,
             temperature: Number($("temperature")?.value) || 1,
           };
@@ -1879,7 +2622,11 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
               rawImage = await T.RawImage.fromBlob(blob);
               rawImage = await rawImage.resize(448, 448);
             }
-            const chatPrompt = qwenChatPrompt(hist, false);
+            const memText = memoryHistoryText("transformers");
+            const histWithMemory = memText
+              ? [{ role: "system", text: `Long-term memory (MEMORY.md). Use it when relevant; only state facts that appear here.\n\n${memText}` }, ...hist]
+              : hist;
+            const chatPrompt = qwenChatPrompt(histWithMemory, false);
             const inputs = rawImage ? await processor(chatPrompt, rawImage) : await processor(chatPrompt);
             let full = "";
             await model.generate({
@@ -1911,11 +2658,15 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           const pipe = await ensureTfPipe(modelId, meta.chain);
           const source = historyFn ? historyFn() : messages().filter((m) => (m.role === "user" || m.role === "assistant") && !m.streaming && m.content);
           const hist = source.slice(-8).map((m) => ({ role: m.role, content: String(m.content) }));
+          const memText = memoryHistoryText("transformers");
+          const histWithMemory = memText
+            ? [{ role: "system", content: `Long-term memory (MEMORY.md). Use it when relevant; only state facts that appear here.\n\n${memText}` }, ...hist]
+            : hist;
           let chatPrompt;
           try {
-            chatPrompt = pipe.tokenizer.apply_chat_template(hist, { tokenize: false, add_generation_prompt: true });
+            chatPrompt = pipe.tokenizer.apply_chat_template(histWithMemory, { tokenize: false, add_generation_prompt: true });
           } catch {
-            chatPrompt = hist.map((m) => `${m.role}: ${m.content}`).join("\n") + "\nassistant:";
+            chatPrompt = histWithMemory.map((m) => `${m.role}: ${m.content}`).join("\n") + "\nassistant:";
           }
           let full = "";
           const out = await pipe(chatPrompt, {
@@ -2093,7 +2844,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       const options = {
         expectedInputs: [{ type: "text", languages: ["en"] }],
         expectedOutputs: [{ type: "text", languages: ["en"] }],
-        initialPrompts: [{ role: "system", content: buildSystemPrompt() }],
+        initialPrompts: [{ role: "system", content: buildSystemPrompt(kind) }],
       };
       if (state.multimodal) options.expectedInputs.push({ type: "image" });
       if (state.params) {
@@ -2282,6 +3033,8 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       destroySession();
       state.provider.kind = kind;
       syncProviderUI();
+      syncMemoryButton();
+      renderMemoryPageIfVisible();
       if (persistNow) persist();
       if (kind === "openai") {
         $("consentCard").classList.remove("show");
@@ -2304,7 +3057,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       const items = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt)
         .filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => String(m.content || "").toLowerCase().includes(q)));
       chatList.innerHTML = items.map((c) => `
-        <div class="chat-row ${c.id === state.activeId ? "active" : ""}">
+        <div class="chat-row ${c.id === state.activeId && state.view !== "memory" ? "active" : ""}">
           <button type="button" class="open" data-open="${c.id}">${escapeHtml(c.title)}</button>
           <span class="ops">
             <button type="button" data-rename="${c.id}" title="Rename"><i data-lucide="pencil" width="13" height="13"></i></button>
@@ -2438,13 +3191,15 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       const chat = blankChat();
       state.chats.unshift(chat);
       state.activeId = chat.id;
+      showView("chat");
       persist(); renderSidebar(); renderThread(); input.focus();
     }
     async function switchChat(id) {
-      if (id === state.activeId) return;
+      if (id === state.activeId) { showView("chat"); return; }
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       destroySession();
       state.activeId = id;
+      showView("chat");
       persist(); renderSidebar(); renderThread(); updateContext();
       $("shell").classList.remove("nav-open");
     }
@@ -2572,10 +3327,11 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         "The app may run tools and inject their output into the user turn before you reply. Treat that data as ground truth. Answer the user naturally — do not invent tool calls, function syntax, or pretend to invoke tools yourself.",
       ].join("\n");
     }
-    function buildSystemPrompt() {
+    function buildSystemPrompt(kind = state.provider.kind) {
       const base = state.system.trim() || DEFAULT_SYSTEM;
       const mcp = mcpToolsSystemBlock();
-      return mcp ? `${base}\n${mcp}` : base;
+      const mem = memorySystemBlock(kind);
+      return [base, mem, mcp].filter(Boolean).join("\n");
     }
     function sessionOptions() {
       const options = {
@@ -2843,7 +3599,7 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       input.value = ""; autosize(); clearImage(); persist(); renderSidebar();
       state.abort = new AbortController();
       try {
-        const session = await ensureSession();
+        let session = await ensureSession();
         let toolUse = null;
         if (state.toolsInChat && content && !imageFile && activeToolDefs().length) {
           let plan = null;
@@ -2877,6 +3633,14 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
             upsertMessage(assistantMsg);
             showBanner(`Tool error: ${escapeHtml(toolErr?.message || String(toolErr))}`);
           }
+        }
+        if (state.memoryChanged) {
+          // A tool wrote to memory this turn: rebuild the session now, so
+          // this turn's reply is generated with the new fact in its system
+          // prompt instead of only the next turn seeing it.
+          state.memoryChanged = false;
+          bumpSession();
+          session = await ensureSession();
         }
         let promptInput = content;
         if (toolUse) {
@@ -2958,6 +3722,12 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         state.busy = false; state.abort = null; sendBtn.disabled = false; stopBtn.hidden = true;
         if (!assistantMsg.error) setStatus(state.session ? "ready" : "down", state.session ? "Ready" : $("statusText").textContent);
         updateContext(); persist(); renderSidebar();
+        if (state.memoryChanged) {
+          // Memory was written this turn: rebuild the session so the next
+          // turn's system prompt includes the new fact.
+          state.memoryChanged = false;
+          bumpSession();
+        }
       }
     }
     function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; }
@@ -3065,7 +3835,10 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
     }
     function activeToolDefs() {
       if (!state.toolsInChat) return [];
-      const local = LOCAL_TOOLS.filter((t) => !isToolDisabled(t.name));
+      // Memory tools are on-device only: a remote (OpenAI-compatible)
+      // provider runs on someone else's servers, so the planner there must
+      // never be offered tools that read or write MEMORY.md.
+      const local = LOCAL_TOOLS.filter((t) => !isToolDisabled(t.name) && !(t.memory && isOpenAIProvider()));
       const remote = state.sidecar.available
         ? state.sidecar.tools
           .filter((t) => !isToolDisabled(t.name))
@@ -3234,6 +4007,17 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           `User: ${userQuestion}`,
         ].join("\n");
       }
+      if (toolUse.name === "memory_read" || toolUse.name === "memory_append") {
+        return [
+          `Memory tool result (${toolUse.name}):`,
+          data,
+          "",
+          toolUse.name === "memory_append"
+            ? "Confirm what was saved in one short sentence. Do not repeat the whole file."
+            : "Answer from the memory above. If it says nothing about the question, say so plainly — do not invent details.",
+          `User: ${userQuestion}`,
+        ].join("\n");
+      }
       return [
         `Tool ${toolUse.name} returned this data:`,
         data,
@@ -3338,12 +4122,16 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
     }
     function plannerSystemPrompt(defs) {
       const catalog = defs.map((d) => `- ${d.name}: ${d.description}`).join("\n");
+      const hasMemory = defs.some((d) => d.name === "memory_append" || d.name === "memory_read");
       return [
         "You are a tool router. Choose exactly one tool from the catalog, or none.",
         'After any private thinking, your final message content must be JSON only: {"tool":"<name or none>"}.',
-        "Include optional fields only when needed (timezone, place, url, code, language, query).",
+        "Include optional fields only when needed (timezone, place, url, code, language, query, entry, section).",
         'Default to {"tool":"none"} unless the user clearly needs a listed tool. When unsure, choose none.',
         "Use a tool only when the user explicitly requests information or actions that require that exact tool.",
+        ...(hasMemory
+          ? ["For remember / save-to-memory requests use memory_append with entry=<the fact as one short sentence> and section=<Profile, Facts, Preferences, People, Projects, or Log>. Profile is for stable identity facts (name, timezone, household, how to address the user). For 'what do you remember' questions use memory_read with query=<topic or section, or empty for the whole file>."]
+          : []),
         "If the question can be answered from general knowledge without real-time lookup or external actions, choose none.",
         "",
         "Tools:",
@@ -3356,6 +4144,9 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       return {
         tool: name,
         query: String(parsed?.query || "").trim(),
+        entry: String(parsed?.entry || "").trim(),
+        section: String(parsed?.section || "").trim(),
+        text: String(parsed?.text || parsed?.content || "").trim(),
         timezone: String(parsed?.timezone || parsed?.place || "").trim(),
         place: String(parsed?.place || "").trim(),
         url: String(parsed?.url || "").trim(),
@@ -3422,6 +4213,8 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
           properties: {
             tool: { type: "string", enum: ["none", ...defs.map((d) => d.name)] },
             query: { type: "string" },
+            entry: { type: "string" },
+            section: { type: "string" },
             timezone: { type: "string" },
             place: { type: "string" },
             url: { type: "string" },
@@ -3490,8 +4283,10 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
     }
     async function boot() {
       load(); destroySession(); renderSidebar(); renderThread(); icons(); setDebug(state.debug);
+      syncMemoryButton();
       syncProviderUI();
       syncSplitUI();
+      if (location.hash === "#memory") showView("memory");
       $("helpBox").innerHTML = helpHtml("checking");
       if (isOpenAIProvider()) {
         $("consentCard").classList.remove("show");
@@ -3659,6 +4454,8 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
       persist();
       destroySession();
       syncProviderUI();
+      syncMemoryButton();
+      renderMemoryPageIfVisible();
       probeSidecar();
       $("settingsModal").close();
       if (isOpenAIProvider()) {
@@ -3947,6 +4744,316 @@ When MCP tools are enabled, the app may fetch web pages or run code in an isolat
         catch { /* already started */ }
       });
     }
+
+    /* ---------- Memory dialog ---------- */
+    function syncMemoryButton() {
+      const btn = $("memoryBtn");
+      if (!btn) return;
+      const stats = memoryStats(state.memory || "");
+      const count = `${stats.bullets} ${stats.bullets === 1 ? "entry" : "entries"} saved`;
+      if (isOpenAIProvider()) {
+        // Memory is on-device only: say so on the button itself, so the
+        // user is never surprised that the assistant "forgot" everything.
+        btn.title = `Memory — on-device only · not sent to OpenAI (${count})`;
+      } else {
+        btn.title = state.memoryEnabled ? `Memory — ${count}` : "Memory — off";
+      }
+      if (state.memorySaveFailed) btn.title += " · save failed — export it";
+      const navCount = $("memoryNavCount");
+      if (navCount) navCount.textContent = stats.bullets > 0 ? String(stats.bullets) : "";
+    }
+    // Raw memory view: the whole MEMORY.md rendered through the safe
+    // markdown renderer, or the markdown editor when editing. The editor
+    // shows the file without its storage comment; the save path puts it back.
+    function renderMemoryRaw() {
+      const rendered = $("memoryRawRendered");
+      const wrap = $("memoryRawEditorWrap");
+      const editBtn = $("memoryRawEditBtn");
+      if (!rendered || !wrap || !editBtn) return;
+      if (state.memoryRawEditing) {
+        rendered.hidden = true;
+        wrap.hidden = false;
+        editBtn.hidden = true;
+        const editor = $("memoryRawEditor");
+        if (document.activeElement !== editor) editor.value = stripMemoryComment(state.memory);
+      } else {
+        rendered.hidden = false;
+        wrap.hidden = true;
+        editBtn.hidden = false;
+        rendered.innerHTML = renderMemoryMarkdown(stripMemoryComment(state.memory));
+        if (memoryStats(state.memory).bullets === 0) {
+          rendered.innerHTML += `<p class="mem-empty">No entries yet — ask the assistant to remember something.</p>`;
+        }
+      }
+    }
+    function renderMemoryPage() {
+      const page = $("memoryPage");
+      if (!page) return;
+      const stats = memoryStats(state.memory);
+      const remote = isOpenAIProvider();
+      $("memoryIntro").innerHTML = remote
+        ? "Long-term memory lives in this browser as <code>MEMORY.md</code> — and it stays here. While the OpenAI provider is active, the assistant cannot read or add to it, and MEMORY.md is not sent to OpenAI. Switch to Chrome on-device or Transformers.js to use memory. Deleting chats never deletes it."
+        : "Long-term memory lives in this browser as <code>MEMORY.md</code>. The assistant reads it every turn and can add to it when you ask it to remember something. Nothing leaves this device, and deleting chats never deletes it.";
+      const base = state.memoryEnabled
+        ? `${stats.bullets} saved ${stats.bullets === 1 ? "entry" : "entries"} · ${stats.chars.toLocaleString()} chars · sections: ${stats.sections.join(", ")}${stats.latestDate ? ` · latest log ${stats.latestDate}` : ""}`
+        : `Memory is off — MEMORY.md (${stats.bullets} ${stats.bullets === 1 ? "entry" : "entries"}) is saved but not sent to the assistant.`;
+      $("memoryStats").textContent =
+        (state.memorySaveFailed ? "⚠ Memory did not save in this browser — export it before closing this tab. " : "") +
+        (remote ? `${base} · not sent to OpenAI while this provider is active` : base);
+      // The toggle is disabled on a remote provider: memory is never sent
+      // there, so a checked "use memory in chat" box would contradict the
+      // intro above it. Editing below still works — it never leaves the device.
+      const toggle = $("memoryEnabledToggle");
+      toggle.checked = state.memoryEnabled;
+      toggle.disabled = remote;
+      $("memoryToggleLabel").classList.toggle("disabled", remote);
+      $("memoryToggleNote").hidden = !remote;
+      if (remote) {
+        $("memoryToggleNote").textContent = "Memory is paused while the OpenAI provider is active — it is never sent to OpenAI. Switch to Chrome on-device or Transformers.js to use it. Editing below still works: it never leaves this device.";
+      }
+      // View toggle: Summary is the default; Raw shows the whole file
+      // rendered as a document, editable behind the Edit button.
+      const raw = state.memoryView === "raw";
+      $("memoryViewSummaryBtn").setAttribute("aria-selected", String(!raw));
+      $("memoryViewRawBtn").setAttribute("aria-selected", String(raw));
+      $("memorySummaryView").hidden = raw;
+      $("memoryRawView").hidden = !raw;
+      renderMemorySummary();
+      renderMemoryRaw();
+      syncMemoryButton();
+    }
+    function renderMemoryPageIfVisible() {
+      if (state.view === "memory") renderMemoryPage();
+    }
+    // ---- Memory summary (display-only) ----
+    // A written summary of the catalog, generated on demand by the
+    // on-device model and cached under its own key with a timestamp and
+    // the catalog hash it was written from. It is never injected into the
+    // model context and never stored in MEMORY.md. When no written
+    // summary exists (or the model cannot generate one), the page shows
+    // a deterministic summary built from the catalog, which updates live
+    // as the catalog changes because renderMemoryPage re-renders it.
+    function loadMemorySummary() {
+      try {
+        const raw = localStorage.getItem(MEMORY_SUMMARY_KEY);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj || typeof obj.text !== "string" || !obj.text.trim()) return null;
+        return obj;
+      } catch { return null; }
+    }
+    function renderMemorySummary() {
+      const textEl = $("memorySummaryText");
+      const metaEl = $("memorySummaryMeta");
+      const refreshBtn = $("memorySummaryRefresh");
+      if (!textEl || !metaEl || !refreshBtn) return;
+      const remote = isOpenAIProvider();
+      const stats = memoryStats(state.memory);
+      const cached = loadMemorySummary();
+      const hash = memorySummaryHash(state.memory);
+      const generating = state.summaryGenerating;
+      refreshBtn.disabled = remote || generating || !state.memoryEnabled || stats.bullets === 0;
+      refreshBtn.textContent = generating ? "Summarizing…" : "Refresh summary";
+      refreshBtn.title = remote
+        ? "Written summaries need an on-device model — memory is never sent to OpenAI"
+        : "Generate a written summary with the on-device model";
+      const errorNote = state.summaryError ? ` Could not generate a written summary: ${state.summaryError}` : "";
+      if (cached && cached.text) {
+        textEl.textContent = cached.text;
+        const when = cached.generatedAt ? new Date(cached.generatedAt).toLocaleString() : "";
+        const stale = cached.memoryHash && cached.memoryHash !== hash;
+        metaEl.textContent = `Written by the on-device model${cached.model ? ` (${cached.model})` : ""}${when ? ` · ${when}` : ""}${stale ? " · Memory changed since — refresh for an up-to-date summary." : ""}${errorNote}`;
+        return;
+      }
+      textEl.textContent = fallbackMemorySummary(state.memory);
+      if (stats.bullets === 0) {
+        metaEl.textContent = "A written summary will appear here once you save something." + errorNote;
+      } else if (remote) {
+        metaEl.textContent = "Summary of your saved memory. Written summaries need an on-device provider — memory is never sent to OpenAI." + errorNote;
+      } else if (!state.memoryEnabled) {
+        metaEl.textContent = "Summary of your saved memory. Turn memory on to generate a written summary." + errorNote;
+      } else {
+        metaEl.textContent = "Summary of your saved memory. Refresh to generate a written summary with the on-device model." + errorNote;
+      }
+    }
+    async function refreshMemorySummary() {
+      if (isOpenAIProvider() || state.summaryGenerating || !state.memoryEnabled) return;
+      if (memoryStats(state.memory).bullets === 0) return;
+      state.summaryGenerating = true;
+      state.summaryError = "";
+      renderMemorySummary();
+      try {
+        const text = await generateMemorySummary();
+        if (text) {
+          const entry = {
+            text,
+            generatedAt: new Date().toISOString(),
+            model: isTransformersProvider() ? pickTfModel() : "Chrome on-device",
+            memoryHash: memorySummaryHash(state.memory),
+          };
+          try { localStorage.setItem(MEMORY_SUMMARY_KEY, JSON.stringify(entry)); } catch {}
+        }
+      } catch (err) {
+        state.summaryError = err?.message || String(err);
+      } finally {
+        state.summaryGenerating = false;
+        renderMemorySummary();
+      }
+    }
+    async function generateMemorySummary() {
+      const memText = memoryHistoryText();
+      if (!memText.trim()) return "";
+      if (isTransformersProvider()) {
+        // A throwaway session with no chat history: the session injects
+        // the memory itself, so the prompt is just the instruction.
+        const session = createTransformersSession(pickTfModel(), { historyFn: () => [] });
+        let out = "";
+        for await (const chunk of session.promptStreaming(MEMORY_SUMMARY_SYSTEM, {})) {
+          if (typeof chunk === "string") out += chunk;
+          else if (chunk && typeof chunk.content === "string") out += chunk.content;
+        }
+        return out.trim();
+      }
+      const LM = api();
+      if (!LM) throw new Error("On-device model is not available in this browser.");
+      if (typeof LM.availability === "function") {
+        const availability = await LM.availability({
+          expectedInputs: [{ type: "text", languages: ["en"] }],
+          expectedOutputs: [{ type: "text", languages: ["en"] }],
+        });
+        if (availability !== "available") throw new Error("Chrome's on-device model is not ready on this device.");
+      }
+      let session = null;
+      try {
+        session = await LM.create({
+          expectedInputs: [{ type: "text", languages: ["en"] }],
+          expectedOutputs: [{ type: "text", languages: ["en"] }],
+          initialPrompts: [{ role: "system", content: MEMORY_SUMMARY_SYSTEM }],
+          topK: 1,
+          temperature: 0,
+        });
+        return String(await session.prompt(memText) || "").trim();
+      } finally {
+        if (session?.destroy) { try { session.destroy(); } catch {} }
+      }
+    }
+    function showView(name) {
+      const mem = name === "memory";
+      state.view = mem ? "memory" : "chat";
+      $("shell").classList.toggle("memory-view", mem);
+      $("memoryNavBtn").classList.toggle("active", mem);
+      if (mem) {
+        state.memoryView = "summary"; // the page always opens in Summary
+        state.memoryRawEditing = false;
+        renderMemoryPage();
+        try { history.replaceState(null, "", "#memory"); } catch {}
+      } else {
+        try { history.replaceState(null, "", "#chat"); } catch {}
+        renderSidebar();
+      }
+      $("shell").classList.remove("nav-open");
+    }
+    function showMemoryPage() { showView("memory"); }
+    $("memorySummaryRefresh").addEventListener("click", () => { refreshMemorySummary(); });
+    function downloadMemory() {
+      const blob = new Blob([state.memory], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "MEMORY.md";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    $("memoryNavBtn").addEventListener("click", showMemoryPage);
+    $("memoryBtn").addEventListener("click", showMemoryPage);
+    $("memoryBackBtn").addEventListener("click", () => showView("chat"));
+    $("memoryViewSummaryBtn").addEventListener("click", () => {
+      state.memoryView = "summary";
+      state.memoryRawEditing = false;
+      renderMemoryPage();
+    });
+    $("memoryViewRawBtn").addEventListener("click", () => {
+      state.memoryView = "raw";
+      state.memoryRawEditing = false;
+      renderMemoryPage();
+    });
+    $("memoryRawEditBtn").addEventListener("click", () => {
+      state.memoryRawEditing = true;
+      renderMemoryPage();
+      const editor = $("memoryRawEditor");
+      if (editor) editor.focus();
+    });
+    $("memoryRawSaveBtn").addEventListener("click", () => {
+      // The editor hides the storage comment; the save path puts it back
+      // and re-normalizes (dedupe + date-stamping) before persisting.
+      state.memoryRawEditing = false;
+      saveMemory($("memoryRawEditor").value);
+      bumpSession();
+      persist();
+      renderMemoryPage();
+    });
+    $("memoryRawCancelBtn").addEventListener("click", () => {
+      state.memoryRawEditing = false;
+      renderMemoryPage();
+    });
+    $("memoryCopyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.memory);
+        const btn = $("memoryCopyBtn");
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+      } catch {}
+    });
+    $("memoryEnabledToggle").addEventListener("change", (e) => {
+      state.memoryEnabled = e.target.checked;
+      persist();
+      bumpSession();
+      renderMemoryPage();
+    });
+    $("memoryClearBtn").addEventListener("click", () => {
+      if (!confirm("Clear MEMORY.md back to empty sections?")) return;
+      saveMemory("");
+      bumpSession();
+      persist();
+      renderMemoryPage();
+    });
+    $("memoryExportBtn").addEventListener("click", downloadMemory);
+    $("memoryImportBtn").addEventListener("click", () => $("memoryImportFile").click());
+    $("memoryImportFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        saveMemory(await file.text());
+        bumpSession();
+        persist();
+        // Land on the raw view so the user sees what was imported.
+        state.memoryView = "raw";
+        state.memoryRawEditing = false;
+        renderMemoryPage();
+      } catch (err) {
+        showBanner(`Import failed: ${err?.message || String(err)}`);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // Test/debug hook for browser checks (same functions the tools use).
+    window.__nanoMemory = {
+      read: () => state.memory,
+      save: (text) => saveMemory(text),
+      append: (section, entry) => {
+        const r = appendMemoryEntry(state.memory, { section, entry });
+        if (r.added) { saveMemory(r.md); state.memoryChanged = true; }
+        return r;
+      },
+      runTool: (plan) => runLocalTool(plan),
+      systemPrompt: () => buildSystemPrompt(),
+      stats: () => memoryStats(state.memory),
+      view: () => state.memoryView,
+      summary: () => loadMemorySummary(),
+      refreshSummary: () => refreshMemorySummary(),
+    };
 
     boot();
   </script>

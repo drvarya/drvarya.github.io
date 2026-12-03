@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "eleventy",
+    "test": "node --test tests/memory.test.mjs",
     "dev": "eleventy --serve",
     "clean": "rm -rf _site",
     "deploy": "npm run build && gh-pages -d _site"
