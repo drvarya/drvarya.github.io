@@ -8,7 +8,10 @@ description: A browser-based chat interface for compatible language-model APIs.
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nano Chat</title>
+  <title>Nano Chat | Dhruv Arya</title>
+{% set seoTitle = title + " | Dhruv Arya" %}
+{% set seoDescription = description %}
+{% include "head-meta.njk" %}
   <!-- Import map for Transformers.js: its web bundle imports bare specifiers
        (onnxruntime-web/webgpu, onnxruntime-common) which browsers cannot
        resolve without one. Pinned to the onnxruntime-web version that

@@ -4,6 +4,14 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("script.js");
   eleventyConfig.addPassthroughCopy("search.js");
   eleventyConfig.addPassthroughCopy("CNAME");
+  eleventyConfig.addPassthroughCopy("robots.txt");
+
+  // Favicon, touch icons, and resized avatar variants are generated from
+  // assets/avatar.png at build time (see scripts/generate-images.mjs).
+  eleventyConfig.on("eleventy.after", async ({ dir }) => {
+    const { generateImages } = await import("./scripts/generate-images.mjs");
+    await generateImages(dir.output);
+  });
 
   eleventyConfig.addCollection("posts", collectionApi => {
     return collectionApi

@@ -3,34 +3,48 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Dhruv Arya, Software Engineer">
-    <title>Dhruv Arya</title>
-
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Search, ML, and agents.">
-    <meta property="og:description" content="Software Engineer — search, ML, and agents.">
-    <meta property="og:url" content="https://www.drva.dev">
-    <meta property="og:image" content="https://www.drva.dev/assets/og-image.jpg">
-    <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Dhruv Arya. Search, ML, and agents.">
-    <meta property="og:video" content="https://www.drva.dev/assets/og-video.mp4">
-    <meta property="og:video:secure_url" content="https://www.drva.dev/assets/og-video.mp4">
-    <meta property="og:video:type" content="video/mp4">
-    <meta property="og:video:width" content="1200">
-    <meta property="og:video:height" content="630">
-    <meta property="og:site_name" content="Dhruv Arya">
-    <meta property="og:locale" content="en_US">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Search, ML, and agents.">
-    <meta name="twitter:description" content="Software Engineer — search, ML, and agents.">
-    <meta name="twitter:url" content="https://www.drva.dev">
-    <meta name="twitter:image" content="https://www.drva.dev/assets/og-image.jpg">
-    <meta name="twitter:image:alt" content="Dhruv Arya. Search, ML, and agents.">
-    <meta name="twitter:creator" content="@dhruv_arya">
-    <meta name="twitter:site" content="@dhruv_arya">
+    <title>Dhruv Arya — Search, ML &amp; AI Agents</title>
+{% set seoTitle = "Dhruv Arya — Search, ML & AI Agents" %}
+{% set seoDescription = "Dhruv Arya builds search, ML, and enterprise AI products. Co-founder of DeepConverse (acquired by Workato), ex-LinkedIn tech lead, now exploring AI agents." %}
+{# Social cards keep the name out of og:title: the og image already has it
+   baked in, so cards show the name once (see PR #2). #}
+{% set ogTitle = "Search, ML, and agents." %}
+{% set ogDescription = "Software Engineer — search, ML, and agents." %}
+{% set ogVideo = true %}
+{% include "head-meta.njk" %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.drva.dev/#website",
+          "url": "https://www.drva.dev/",
+          "name": "Dhruv Arya",
+          "publisher": { "@id": "https://www.drva.dev/#person" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://www.drva.dev/#person",
+          "name": "Dhruv Arya",
+          "url": "https://www.drva.dev/",
+          "image": "https://www.drva.dev/assets/icon-192.png",
+          "jobTitle": "Software Engineer",
+          "description": "Builds products at the intersection of search, machine learning, and enterprise software; currently exploring agent architectures, infrastructure, and orchestration.",
+          "alumniOf": {
+            "@type": "CollegeOrUniversity",
+            "name": "University of Pennsylvania"
+          },
+          "knowsAbout": ["Search", "Machine learning", "AI agents", "Enterprise software"],
+          "sameAs": [
+            "https://github.com/drvarya",
+            "https://www.linkedin.com/in/dhruvarya",
+            "https://x.com/dhruv_arya"
+          ]
+        }
+      ]
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +54,10 @@
   <body>
     <main>
       <header class="profile">
-        <img class="avatar" src="assets/avatar.png" alt="Illustrated avatar of Dhruv Arya">
+        <picture>
+          <source type="image/webp" srcset="assets/avatar-164.webp 164w, assets/avatar-246.webp 246w" sizes="82px">
+          <img class="avatar" src="assets/avatar-246.jpg" width="82" height="82" alt="Illustrated avatar of Dhruv Arya">
+        </picture>
         <div>
           <h1 id="intro-title">Dhruv Arya</h1>
           <p class="subtitle">Software Engineer</p>

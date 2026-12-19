@@ -3,8 +3,28 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ description or title }}">
     <title>{{ title }} | Dhruv Arya</title>
+{% set seoTitle = title + " | Dhruv Arya" %}
+{% set seoDescription = description or title %}
+{% set ogType = "article" %}
+{% include "head-meta.njk" %}
+    <meta property="article:published_time" content="{{ date.toISOString() }}">
+    <meta property="article:author" content="Dhruv Arya">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "headline": {{ title | dump | safe }},
+      "description": {{ (description or title) | dump | safe }},
+      "datePublished": "{{ date.toISOString() }}",
+      "url": "https://www.drva.dev{{ page.url }}",
+      "author": {
+        "@type": "Person",
+        "name": "Dhruv Arya",
+        "url": "https://www.drva.dev/"
+      }
+    }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
