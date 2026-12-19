@@ -1,0 +1,14 @@
+---
+permalink: /sitemap.xml
+eleventyExcludeFromCollections: true
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- for item in collections.all %}
+{%- if item.url and item.url.slice(-1) == "/" and item.url.slice(0, 7) != "/games/" %}
+  <url>
+    <loc>https://www.drva.dev{{ item.url }}</loc>
+  </url>
+{%- endif %}
+{%- endfor %}
+</urlset>
